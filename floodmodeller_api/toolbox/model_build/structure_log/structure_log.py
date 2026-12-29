@@ -301,6 +301,12 @@ class StructureLogBuilder:
         return {"dimensions": dimensions}
 
     def _bridge_data(self, structure: BRIDGE) -> dict:
+        if structure.subtype not in {"ARCH", "USBPR1978"}:
+            logging.warning(
+                "Bridge subtype: %s not currently supported in structure log",
+                structure.subtype,
+            )
+            return {}
         section_df = structure.section_data
         all_friction = section_df["Mannings n"].tolist()
         friction_set = sorted(set(all_friction))
@@ -425,6 +431,8 @@ class StructureLogBuilder:
         return text
 
     def _format_bridge_dimensions(self, unit_dict):
+        if "opening_data" not in unit_dict:
+            return ""
         if len(unit_dict["opening_data"]) == 1:
             opening = unit_dict["opening_data"][0]
             height = opening["opening_height"]
