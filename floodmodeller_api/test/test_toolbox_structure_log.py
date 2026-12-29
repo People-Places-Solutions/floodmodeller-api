@@ -202,6 +202,26 @@ def test_multiple_dats(filename, test_workspace, tmp_path):
     assert test_csv_data == expected_csv_data
 
 
+def test_structure_log_all_units(test_workspace, tmp_path):
+    output = tmp_path / "all_units.csv"
+    StructureLog.run(input_path=test_workspace / "All Units 4_6.DAT", output_path=output)
+
+    with output.open(newline="") as file:
+        rows = {(row["Unit Name"], row["Unit Type"]): row for row in csv.DictReader(file)}
+
+    # Pier-loss bridges use different cross sections and have no arch openings.
+    for name in ("ups", "CH0003"):
+        row = rows[(name, "BRIDGE")]
+        assert row["Unit Subtype"] == "PIERLOSS"
+        assert row["Dimensions (m)"] == ""
+    for name, subtype in (("UNIT059", "ARCH"), ("UNIT057", "USBPR1978")):
+        row = rows[(name, "BRIDGE")]
+        assert row["Unit Subtype"] == subtype
+        assert row["Dimensions (m)"] == "h: 2.00 x w: 1.00"
+    assert rows[("UNIT014", "CONDUIT")]["Dimensions (m)"] == "dia: 1.00 x l: 15.00"
+    assert rows[("UNIT015", "SLUICE")]["Unit Subtype"] == "VERTICAL"
+
+
 def test_full_dat_from_python(slb, tmp_path, ex18_dat_path, ex18_dat_expected):
     # these two tests should be as described in the toolbox documentation
     tmp_csv = tmp_path / "test_full_dat_from_python.csv"
